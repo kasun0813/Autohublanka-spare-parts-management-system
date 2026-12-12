@@ -2,6 +2,8 @@ package com.autohublanka.security;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,11 +25,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
     private final JwtAuthFilter jwtAuthFilter;
     private final AppUserDetailsService userDetailsService;
@@ -35,10 +40,28 @@ public class SecurityConfig {
 
     public SecurityConfig(JwtAuthFilter jwtAuthFilter,
                           AppUserDetailsService userDetailsService,
-                          @Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
+                          @Value("${app.cors.allowed-origins}") String allowedOriginsText) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.userDetailsService = userDetailsService;
-        this.allowedOrigins = allowedOrigins;
+        this.allowedOrigins = cleanOrigins(allowedOriginsText);
+        log.info("CORS raw value: [{}]", allowedOriginsText);
+        log.info("CORS allowed origins: {}", this.allowedOrigins);
+    }
+
+    /**
+     * Splits the comma-separated list and fixes common copy-paste mistakes:
+     * spaces, surrounding quotes and a trailing "/" (browsers never send one in the Origin header).
+     */
+    private static List<String> cleanOrigins(String text) {
+        if (text == null) {
+            return List.of();
+        }
+        return Arrays.stream(text.split(","))
+                .map(String::trim)
+                .map(o -> o.replace("\"", "").replace("'", ""))
+                .map(o -> o.endsWith("/") ? o.substring(0, o.length() - 1) : o)
+                .filter(o -> !o.isEmpty())
+                .toList();
     }
 
     @Bean
@@ -96,14 +119,12 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         // Patterns allow wildcards such as https://frontend-*-kasun0813s-projects.vercel.app
-        config.setAllowedOriginPatterns(
-                allowedOrigins.stream()
-                        .map(String::trim)
-                        .filter(origin -> !origin.isEmpty())
-                        .toList());
+        config.setAllowedOriginPatterns(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
+        config.setExposedHeaders(List.of("Content-Disposition"));
         config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
