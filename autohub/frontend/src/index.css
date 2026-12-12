@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@theme {
+  /* black + red "performance" theme */
+  --color-primary: #0b0b0d;
+  --color-primary-soft: #16161a;
+  --color-accent: #e3161f;
+  --color-accent-dark: #b8111a;
+  --color-info: #3f6fd1;
+  --color-surface: #f4f4f6;
+  --color-ink: #121216;
+  --color-muted: #6b6f78;
+  --color-line: #e6e6ea;
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-danger: #e3161f;
+
+  /* chart colours - validated for colour-blind separation (see components/charts/palette.js) */
+  --color-chart-1: #e3161f;
+  --color-chart-2: #3f6fd1;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Poppins", "Inter", sans-serif;
+
+  /* motion - one easing curve everywhere so the app feels consistent */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-page-in: page-in 0.45s var(--ease-smooth) backwards; /* 'backwards': nothing is left on the page after it ends (a leftover transform would trap pop-ups inside the page) */
+  --animate-fade-in: fade-in 0.25s ease-out both;
+  --animate-pop-in: pop-in 0.28s var(--ease-smooth) both;
+  --animate-drop-in: drop-in 0.2s var(--ease-smooth) both;
+  --animate-slide-text: slide-text 0.7s var(--ease-smooth) both;
+
+  @keyframes page-in {
+    from { opacity: 0; transform: translateY(10px); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes drop-in {
+    from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes slide-text {
+    from { opacity: 0; transform: translateX(28px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* component classes live in the components layer so utilities (e.g. pl-9) can override them */
+@layer components {
+  .input {
+    @apply h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none transition
+      placeholder:text-muted/70 focus:border-accent focus:ring-4 focus:ring-accent/10
+      disabled:cursor-not-allowed disabled:bg-surface;
+  }
+
+  textarea.input {
+    @apply h-auto py-2;
+  }
+
+  .input-error {
+    @apply border-danger focus:border-danger focus:ring-danger/10;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(16,16,20,0.04)];
+  }
+
+  /* dark "carbon" panel used for hero banners and the storefront header */
+  .carbon {
+    background-color: var(--color-primary);
+    background-image: radial-gradient(circle at 20% 0%, rgba(227, 22, 31, 0.18), transparent 45%),
+      linear-gradient(180deg, #121216 0%, #0b0b0d 100%);
+  }
+}
+
+/* sections that fade up when they scroll into view (components/ui/Reveal.jsx) */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s var(--ease-smooth), transform 0.7s var(--ease-smooth);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* images fade in when loaded instead of popping in */
+.img-fade {
+  opacity: 0;
+  transition: opacity 0.4s ease-out, transform 0.3s var(--ease-smooth);
+}
+.img-fade.is-loaded {
+  opacity: 1;
+}
+
+/* people who ask their system for less motion get no movement */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* mobile dashboard menu slides in from the left */
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+
+/* the red bar under the active slider dot fills up until the next slide */
+@keyframes progress {
+  from { width: 0; }
+  to { width: 100%; }
+}
